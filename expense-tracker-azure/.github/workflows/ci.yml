@@ -1,0 +1,23 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install ruff
+      - run: ruff check .
+      - run: python -m py_compile function_app.py expense_core.py container_app.py
+      - name: Validate Bicep
+        run: |
+          for f in infra/main.bicep infra/containerapp.bicep; do
+            az bicep build --file "$f" --stdout > /dev/null
+            az bicep lint --file "$f"
+          done
+      - name: Build the container image
+        run: docker build --tag expense-bot:ci .
